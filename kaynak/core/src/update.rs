@@ -176,6 +176,22 @@ mod tests {
         assert!(download("0.0.1").is_none() && download("../x").is_none());
     }
 
+    /// Yayındaki son sürüm iniyor ve imzası tutuyor mu? Yayından sonra elle:
+    /// SINKID_REPO tanımlıyken `cargo test -- --ignored live_release`
+    #[test]
+    #[ignore]
+    fn live_release() {
+        let repo = REPO.expect("SINKID_REPO");
+        let v = latest(repo).unwrap();
+        let base = format!("https://github.com/{repo}/releases/download/v{v}/{ASSET}");
+        let sign = String::from_utf8(get(&format!("{base}.imza"), 1024).unwrap()).unwrap();
+        let mut data = get(&base, MAX_SIZE).unwrap();
+        assert!(genuine(PUBLIC_KEY, &v, &data, &sign));
+        assert!(!genuine(PUBLIC_KEY, "99.0.0", &data, &sign));
+        data[1000] ^= 1;
+        assert!(!genuine(PUBLIC_KEY, &v, &data, &sign));
+    }
+
     #[test]
     fn live() {
         assert!(latest("slint-ui/slint").is_some());

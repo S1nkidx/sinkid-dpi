@@ -1,0 +1,11 @@
+[package]
+name = "dlltool"
+version = "0.1.0"
+edition = "2021"
+license-file = "../../../LICENSE"
+publish = false
+
+[dependencies]
+implib = "0.4"
+
+[workspace]

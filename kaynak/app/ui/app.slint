@@ -1,0 +1,277 @@
+import { Palette } from "std-widgets.slint";
+import { Tr, Look, Note, Hairline, Btn, CrossBtn, Select, Choice } from "parts.slint";
+import { State, SiteRow, MiniPage, UpdatePage, SetupPage, StatusPage, SitesPage, NetworkPage, TestPage, SettingsPage, ConnectionPage, HelpPage, FeedbackPage, PausePage, SpeedPage, OwnPage, SitePage, DiagPage, AppsPage } from "pages.slint";
+
+export { Tr, Look, Choice, State, SiteRow }
+
+component Tab {
+    in property <string> text;
+    min-width: label.preferred-width + 6px;
+    horizontal-stretch: 1;
+    in property <bool> active;
+    callback clicked;
+    accessible-role: tab;
+    accessible-label: text;
+    accessible-action-default => { clicked(); }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        y: 0;
+        height: 2px;
+        background: active ? Look.ink : fs.has-focus ? Look.muted : transparent;
+    }
+    label := Text {
+        text: root.text;
+        font-size: 12px;
+        font-weight: active ? 600 : 400;
+        color: active || ta.has-hover ? Look.ink : Look.muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component TitleBar inherits HorizontalLayout {
+    in property <bool> with-lang;
+    height: 36px;
+    padding-left: 15px;
+    padding-right: 4px;
+    spacing: 8px;
+    VerticalLayout {
+        alignment: center;
+        Image {
+            width: 16px;
+            height: 16px;
+            source: @image-url("../../assets/levye16.png");
+            colorize: Look.ink;
+        }
+    }
+    Text {
+        text: "Sinkid DPI";
+        color: Look.ink;
+        font-size: 12px;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+    }
+    if with-lang: VerticalLayout {
+        alignment: center;
+        Select {
+            plain: true;
+            width: 54px;
+            label: Tr.s("a11y.lang");
+            text: State.lang.to-uppercase();
+            items: State.langs;
+            current: State.lang;
+            menu-width: 140px;
+            picked(i) => { State.pick-lang(i); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        CrossBtn {
+            label: Tr.s("a11y.close");
+            clicked => { State.close-window(); }
+        }
+    }
+}
+
+// Fok solda, geyik sağda: ikisi de içeriğin üst kenarında durur.
+component Stage inherits Rectangle {
+    in property <string> headline;
+    in property <string> detail;
+    private property <int> frame;
+    height: 100px;
+    Timer {
+        interval: 250ms;
+        running: true;
+        triggered => { root.frame = mod(root.frame + 1, 3); }
+    }
+    Image {
+        source: @image-url("../../assets/fok.png");
+        image-rendering: pixelated;
+        x: 10px;
+        width: 104px;
+        height: 72px;
+        y: parent.height - self.height;
+        accessible-role: image;
+        accessible-label: Tr.s("a11y.seal");
+    }
+    Image {
+        source: root.frame == 0 ? @image-url("../../assets/geyik0.png") : root.frame == 1 ? @image-url("../../assets/geyik1.png") : @image-url("../../assets/geyik2.png");
+        image-rendering: pixelated;
+        x: parent.width - self.width - 14px;
+        width: 52px;
+        height: 96px;
+        y: parent.height - self.height;
+        accessible-role: image;
+        accessible-label: Tr.s("a11y.deer");
+    }
+    VerticalLayout {
+        // Pencereye göre ortalı; iki çizimin arasındaki boşluk ortada değildir.
+        width: 148px;
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        height: 100px;
+        alignment: center;
+        spacing: 3px;
+        Text {
+            text: headline;
+            color: Look.ink;
+            font-size: 16px;
+            font-weight: 600;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        if detail != "": Text {
+            text: detail;
+            color: Look.muted;
+            font-size: 12px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component Banner inherits VerticalLayout {
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        Text {
+            text: State.banner;
+            color: Look.warn;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        VerticalLayout {
+            alignment: center;
+            Btn {
+                text: State.banner-button;
+                enabled: !State.waiting;
+                clicked => { State.banner-clicked(); }
+            }
+        }
+    }
+    Hairline { }
+}
+
+component ApplyBar inherits VerticalLayout {
+    Hairline { }
+    HorizontalLayout {
+        padding: 8px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+        Text {
+            text: State.message != "" ? State.message : Tr.a("adv.changes", State.changes);
+            color: State.message != "" && State.message-bad ? Look.bad : Look.ink;
+            font-size: 12px;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+        if State.changes > 0: VerticalLayout {
+            alignment: center;
+            Btn {
+                text: Tr.s("adv.discard");
+                clicked => { State.discard(); }
+            }
+        }
+        if State.changes > 0: VerticalLayout {
+            alignment: center;
+            Btn {
+                text: Tr.s("adv.apply");
+                primary: true;
+                enabled: State.alive && !State.waiting;
+                clicked => { State.apply(); }
+            }
+        }
+    }
+}
+
+export component App inherits Window {
+    // "kurulum" | "ana" | "mini"
+    in-out property <string> page: "ana";
+
+    title: "Sinkid DPI";
+    no-frame: true;
+    background: Look.bg;
+    default-font-family: "Segoe UI";
+    icon: @image-url("../../assets/simge.png");
+    preferred-width: 380px;
+    preferred-height: 640px;
+
+    public function follow-theme(dark: bool) {
+        Look.dark = dark;
+        Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
+    }
+
+    VerticalLayout {
+        TitleBar { with-lang: root.page != "mini"; }
+        if root.page != "mini": Stage {
+            headline: root.page == "kurulum" ? Tr.s("head.setup") : State.headline;
+            detail: root.page == "kurulum" || !State.running ? "" : State.isp-name;
+        }
+        Hairline { }
+        if State.banner != "" && root.page != "kurulum": Banner { height: self.preferred-height; }
+
+        if root.page == "mini": MiniPage { vertical-stretch: 1; }
+        if root.page == "kurulum" && State.update-mode: UpdatePage { }
+        if root.page == "kurulum" && !State.update-mode: SetupPage { vertical-stretch: 1; }
+        if root.page == "ana" && State.tab == 0: StatusPage { }
+        if root.page == "ana" && State.tab == 5: ConnectionPage { }
+        if root.page == "ana" && State.tab == 1: SitesPage { }
+        if root.page == "ana" && State.tab == 2: NetworkPage { }
+        if root.page == "ana" && State.tab == 3: TestPage { }
+        if root.page == "ana" && State.tab == 4: SettingsPage { }
+        if root.page == "ana" && State.tab == 6: HelpPage { }
+        if root.page == "ana" && State.tab == 7: FeedbackPage { }
+        if root.page == "ana" && State.tab == 8: PausePage { }
+        if root.page == "ana" && State.tab == 9: SpeedPage { }
+        if root.page == "ana" && State.tab == 10: OwnPage { }
+        if root.page == "ana" && State.tab == 11: SitePage { }
+        if root.page == "ana" && State.tab == 12: DiagPage { }
+        if root.page == "ana" && State.tab == 13: AppsPage { }
+
+        if root.page == "ana" && (State.changes > 0 || State.message != ""): ApplyBar { height: self.preferred-height; }
+        if root.page == "ana": Hairline { }
+        if root.page == "ana": HorizontalLayout {
+            height: 42px;
+            padding-left: 4px;
+            padding-right: 4px;
+            // home: alt sayfaların ait olduğu sekme
+            property <int> home: State.tab == 5 || State.tab == 8 ? 0 : State.tab >= 11 ? 1 : State.tab == 10 ? 3 : State.tab == 6 || State.tab == 7 ? 4 : State.tab;
+            for t in [
+                { text: Tr.s("nav.status"), tab: 0 },
+                { text: Tr.s("tile.sites"), tab: 1 },
+                { text: Tr.s("tab.net"), tab: 2 },
+                { text: Tr.s("tab.test"), tab: 9 },
+                { text: Tr.s("tile.method"), tab: 3 },
+                { text: Tr.s("tab.settings"), tab: 4 },
+            ]: Tab {
+                text: t.text;
+                active: parent.home == t.tab;
+                clicked => { State.tab = t.tab; }
+            }
+        }
+    }
+
+    // Pencere çerçevesi
+    Rectangle {
+        border-width: 1px;
+        border-color: Look.edge;
+    }
+}

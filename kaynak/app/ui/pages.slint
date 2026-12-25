@@ -1,0 +1,1386 @@
+// Pencerenin sayfaları. Ortak durum State üzerinden paylaşılır.
+
+import { ScrollView, LineEdit, TextEdit, SpinBox } from "std-widgets.slint";
+import { Tr, Look, Body, Note, Heading, Hairline, Btn, CrossBtn, Toggle, Row, ToggleRow, LinkRow, Option, Segmented, Select, Choice, Accordion } from "parts.slint";
+
+export struct SiteRow {
+    name: string,
+    detail: string,
+    domains: string,
+    method: string,
+    on: bool,
+    changed: bool,
+    // 0: denenmedi, 1: açılıyor, 2: açılmıyor
+    state: int,
+}
+
+export global State {
+    in-out property <int> tab;
+
+    in property <bool> alive;
+    in property <bool> enabled;
+    in property <bool> running;
+    in property <bool> busy;
+    in property <bool> waiting;
+    // Geçici durdurmada kalan dakika, 0 = durdurulmadı
+    in property <int> pause;
+    in property <string> pause-left;
+    // Süre seçenekleri: kimlik dakika sayısıdır
+    in property <[Choice]> pauses;
+    in-out property <int> pause-hours: 1;
+    in-out property <int> pause-minutes: 0;
+    in property <bool> local-dns;
+    in property <bool> dns-testing;
+    in property <string> dns-best;
+
+    // Bağlantı ekranı
+    in property <string> conn-modem;
+    in property <string> conn-internet;
+    in property <string> conn-loss;
+    in property <string> conn-dns;
+    in property <string> conn-verdict;
+    in property <bool> conn-bad;
+    in property <string> conn-max;
+    // Çubuk yüksekliği 0-1; -1: yanıt gelmedi
+    in property <[float]> conn-bars;
+    in property <string> headline;
+    in property <string> sub;
+    in property <string> banner;
+    in property <string> banner-button;
+
+    in property <[SiteRow]> sites;
+    in property <string> sites-summary;
+    in property <string> dns-name;
+    in property <string> dns-ms;
+    in property <string> method-name;
+    // Seçili yöntem hazır olanlardansa adı
+    in property <string> ready-name;
+    in property <string> isp-name;
+    in property <string> stats;
+    in property <string> report;
+    in property <string> result;
+
+    in property <[Choice]> isps;
+    in property <[Choice]> dns-list;
+    in property <[Choice]> methods;
+    in property <[Choice]> langs;
+    in property <string> isp;
+    in property <string> dns;
+    in property <string> method;
+    in property <string> lang;
+    in property <string> lang-name;
+    in property <int> theme;
+
+    in property <bool> only-selected;
+    // 0: hepsi, 1: listedekiler, 2: kapalı
+    in property <int> quic;
+    in property <bool> http;
+    in property <bool> voice;
+    in property <bool> autofix;
+    in property <bool> per-network;
+    in property <bool> autostart;
+    in property <bool> notify;
+    in property <bool> can-update;
+    in property <bool> check-updates;
+    in property <string> new-version;
+    in property <string> version;
+
+    in property <int> changes;
+    in property <string> message;
+    in property <bool> message-bad;
+
+    in property <string> rival;
+    in property <bool> trial;
+    in property <bool> tested;
+    in property <bool> update-mode;
+    in property <string> setup-message;
+
+    // Geri bildirim; sekme değişince yazılanlar kaybolmasın diye burada durur
+    in-out property <int> fb-kind;
+    in-out property <string> fb-text;
+    in-out property <string> fb-email;
+    in-out property <bool> fb-report: true;
+    in property <bool> fb-sending;
+    in property <string> fb-message;
+    in property <bool> fb-bad;
+
+    // Kendi yöntemin: düzenleme ekranındaki değerler
+    in property <[Choice]> own;
+    in-out property <bool> methods-open;
+    in-out property <string> ed-id;
+    in-out property <string> ed-name;
+    in-out property <bool> ed-split;
+    in-out property <bool> ed-sni;
+    in-out property <bool> ed-reverse;
+    in-out property <bool> ed-overlap;
+    in-out property <int> ed-range;
+    in-out property <int> ed-ttl: 5;
+    in-out property <bool> ed-md5;
+    in-out property <bool> ed-badsum;
+    in-out property <bool> ed-badseq;
+    in-out property <int> ed-repeat: 1;
+    in property <string> ed-message;
+
+    // Tek sitenin sayfası
+    in-out property <int> site-index;
+
+    // Teşhis
+    in-out property <string> diag-host;
+    in property <bool> diag-busy;
+    in property <string> diag-title;
+    in property <string> diag-advice;
+    in property <bool> diag-bad;
+    in property <bool> diag-stuck;
+    in property <[Choice]> diag-rows;
+
+    // Muaf uygulamalar
+    in property <[string]> apps;
+    in property <[string]> running-apps;
+
+    in-out property <string> dns-url;
+    in property <bool> own-dns;
+
+    // Hız testi
+    in property <bool> speed-busy;
+    in property <int> speed-phase;
+    in property <float> speed-part;
+    in property <string> speed-now;
+    in property <string> speed-down;
+    in property <string> speed-up;
+    in property <string> speed-ping;
+    in property <string> speed-jitter;
+    in property <string> speed-message;
+
+    in property <bool> updating;
+
+    callback set-quic(int);
+    callback new-own;
+    callback edit-own(string);
+    callback save-own;
+    callback delete-own(string);
+    callback try-own(string);
+    callback set-site-method(int, string);
+    callback run-diag;
+    callback diag-add;
+    callback pick-app;
+    callback list-apps;
+    callback add-app(string);
+    callback remove-app(string);
+    callback set-dns-url;
+    callback remove-dns-url;
+    callback run-speed;
+    callback stop-speed;
+    callback self-update;
+    callback send-feedback;
+    callback toggle;
+    callback set-pause(int);
+    callback reset-windows-dns;
+    callback test-dns;
+    callback check;
+    callback pick-lang(string);
+    callback pick-theme(int);
+    callback banner-clicked;
+    callback apply;
+    callback discard;
+    callback set-only-selected(bool);
+    callback set-flag(string, bool);
+    callback set-preference(string, bool);
+    callback pick-isp(string);
+    callback pick-dns(string);
+    callback quick-dns(string);
+    callback pick-method(string);
+    callback toggle-site(int, bool);
+    callback remove-site(int);
+    callback add-site(string) -> bool;
+    callback run-test;
+    callback stop-test;
+    callback install;
+    callback update;
+    callback open-release;
+    callback export-settings;
+    callback import-settings;
+    callback copy-report;
+    callback uninstall;
+    callback close-window;
+    callback open-full;
+    callback hide-icon;
+}
+
+component SiteState inherits Text {
+    in property <int> state;
+    text: state == 1 ? Tr.s("state.ok") : state == 2 ? Tr.s("state.fail") : Tr.s("state.none");
+    color: state == 1 ? Look.good : state == 2 ? Look.bad : Look.muted;
+    font-size: 12px;
+    vertical-alignment: center;
+}
+
+component Page inherits ScrollView {
+    in property <length> gap: 10px;
+    in property <length> top: 14px;
+    content-width: self.visible-width;
+    content-height: inner.preferred-height;
+    vertical-stretch: 1;
+    inner := VerticalLayout {
+        width: root.visible-width;
+        padding: 16px;
+        padding-top: root.top;
+        spacing: root.gap;
+        alignment: start;
+        @children
+    }
+}
+
+component Back inherits HorizontalLayout {
+    in property <int> to;
+    in property <string> title;
+    spacing: 12px;
+    Btn {
+        text: Tr.s("conn.back");
+        clicked => { State.tab = root.to; }
+    }
+    Heading {
+        text: root.title;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
+    }
+}
+
+// Mini pencere ve Durum sayfasının ortak ilk iki satırı
+component MainRows inherits VerticalLayout {
+    in property <bool> brief;
+    ToggleRow {
+        text: Tr.s("main.protection");
+        note: brief && State.running ? "" : State.sub;
+        checked: State.enabled && State.pause == 0;
+        enabled: State.alive && !State.waiting;
+        toggled => { State.toggle(); }
+    }
+    Row {
+        text: Tr.s("main.mode");
+        Segmented {
+            items: [Tr.s("mode.all"), Tr.s("mode.selected")];
+            current: State.only-selected ? 1 : 0;
+            enabled: State.alive;
+            picked(i) => { State.set-only-selected(i == 1); }
+        }
+    }
+}
+
+export component MiniPage inherits VerticalLayout {
+    padding: 16px;
+    padding-top: 2px;
+    padding-bottom: 14px;
+    MainRows { brief: true; }
+    if State.pause == 0: Row {
+        text: Tr.s("pause.label");
+        HorizontalLayout {
+            spacing: 6px;
+            Btn {
+                text: Tr.s("pause.quarter");
+                enabled: State.running && !State.waiting;
+                clicked => { State.set-pause(15); }
+            }
+            Btn {
+                text: Tr.s("pause.hour");
+                enabled: State.running && !State.waiting;
+                clicked => { State.set-pause(60); }
+            }
+        }
+    }
+    if State.pause > 0: Row {
+        text: Tr.s("head.paused");
+        Btn {
+            text: Tr.s("pause.resume");
+            enabled: !State.waiting;
+            clicked => { State.set-pause(0); }
+        }
+    }
+    Row {
+        text: Tr.s("net.dns");
+        Select {
+            label: Tr.s("net.dns");
+            text: State.dns-name;
+            items: State.dns-list;
+            current: State.dns;
+            menu-width: 250px;
+            width: 140px;
+            picked(i) => { State.quick-dns(i); }
+        }
+    }
+    Row {
+        text: Tr.s("tile.method");
+        Text {
+            text: State.method-name;
+            color: Look.muted;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        padding-top: 12px;
+        Btn {
+            text: State.busy ? Tr.s("test.busy") : Tr.s("tile.test.run");
+            enabled: State.running && !State.busy;
+            horizontal-stretch: 1;
+            clicked => { State.check(); }
+        }
+        Btn {
+            text: Tr.s("test.run");
+            enabled: State.alive && !State.busy;
+            horizontal-stretch: 1;
+            clicked => { State.run-test(); }
+        }
+    }
+    Rectangle {
+        min-height: 32px;
+        vertical-stretch: 1;
+        Note {
+            text: State.busy ? State.report : Tr.s("tile.sites") + ": " + State.sites-summary;
+            width: 100%;
+            vertical-alignment: center;
+            overflow: elide;
+            wrap: no-wrap;
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Btn {
+            text: Tr.s("tray.open");
+            primary: true;
+            horizontal-stretch: 1;
+            clicked => { State.open-full(); }
+        }
+        Btn {
+            text: Tr.s("tray.hide");
+            clicked => { State.hide-icon(); }
+        }
+    }
+}
+
+export component UpdatePage inherits Page {
+    Heading { text: Tr.s("update.title"); }
+    Note { text: Tr.s("update.note"); }
+    HorizontalLayout {
+        alignment: start;
+        Btn {
+            text: State.waiting ? Tr.s("update.busy") : Tr.s("update.run");
+            primary: true;
+            enabled: !State.waiting;
+            clicked => { State.update(); }
+        }
+    }
+    Body { text: State.setup-message; }
+}
+
+export component SetupPage inherits VerticalLayout {
+    Page {
+        Heading { text: Tr.s("setup.title"); }
+        Note { text: Tr.s("setup.note"); }
+        VerticalLayout {
+            for i in State.isps: Option {
+                text: i.name;
+                checked: i.id == State.isp;
+                enabled: !State.busy && !State.waiting;
+                clicked => { State.pick-isp(i.id); }
+            }
+        }
+    }
+    Hairline { }
+    VerticalLayout {
+        padding: 16px;
+        padding-top: 12px;
+        spacing: 10px;
+        if State.rival != "" && !State.tested: Note {
+            color: Look.warn;
+            text: Tr.a("setup.rival", State.rival);
+        }
+        if State.setup-message != "": Body {
+            text: State.setup-message;
+            color: State.result == "fail" ? Look.bad : Look.ink;
+        }
+        if State.trial && State.tested: VerticalLayout {
+            spacing: 3px;
+            for s in State.sites: HorizontalLayout {
+                Body {
+                    text: s.name;
+                    horizontal-stretch: 1;
+                }
+                SiteState { state: s.state; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Btn {
+                text: State.busy ? Tr.s("setup.stop") : State.tested ? Tr.s("setup.again") : State.waiting ? Tr.s("setup.starting") : Tr.s("setup.test");
+                primary: !State.tested && !State.busy;
+                enabled: !State.waiting;
+                horizontal-stretch: 1;
+                clicked => {
+                    if (State.busy) { State.stop-test(); } else { State.run-test(); }
+                }
+            }
+            if State.tested && !State.busy: Btn {
+                text: State.waiting ? Tr.s("setup.installing") : Tr.s("setup.install");
+                primary: true;
+                enabled: !State.waiting;
+                horizontal-stretch: 1;
+                clicked => { State.install(); }
+            }
+        }
+    }
+}
+
+export component StatusPage inherits Page {
+    gap: 0px;
+    top: 2px;
+    MainRows { }
+    LinkRow {
+        text: Tr.s("tile.sites");
+        value: State.sites-summary;
+        clicked => { State.tab = 1; }
+    }
+    LinkRow {
+        text: Tr.s("main.isp");
+        value: State.isp-name;
+        clicked => { State.tab = 2; }
+    }
+    LinkRow {
+        text: Tr.s("tile.method");
+        value: State.method-name;
+        clicked => { State.tab = 3; }
+    }
+    LinkRow {
+        text: Tr.s("net.dns");
+        value: State.dns-ms == "" ? State.dns-name : State.dns-name + ", " + State.dns-ms + " ms";
+        clicked => { State.tab = 2; }
+    }
+    LinkRow {
+        text: Tr.s("conn.title");
+        value: State.conn-internet == "" ? Tr.s("conn.open") : State.conn-internet;
+        clicked => { State.tab = 5; }
+    }
+    LinkRow {
+        text: Tr.s("pause.title");
+        value: State.pause > 0 ? State.pause-left : Tr.s("pause.pick");
+        clicked => { State.tab = 8; }
+    }
+    VerticalLayout {
+        padding-top: 16px;
+        spacing: 8px;
+        Btn {
+            text: State.busy ? Tr.s("test.busy") : Tr.s("tile.test.run");
+            enabled: State.running && !State.busy;
+            clicked => { State.check(); }
+        }
+        if State.busy: Note { text: State.report; }
+        if State.new-version != "": Note { text: Tr.s("update.signed"); }
+        if State.new-version != "": HorizontalLayout {
+            spacing: 10px;
+            Body {
+                text: Tr.a("update.available", State.new-version);
+                horizontal-stretch: 1;
+            }
+            Btn {
+                text: State.updating ? Tr.s("update.busy") : Tr.s("update.run");
+                primary: true;
+                enabled: !State.updating;
+                clicked => { State.self-update(); }
+            }
+        }
+    }
+    Note {
+        text: State.stats;
+        height: self.preferred-height + 14px;
+        vertical-alignment: bottom;
+        font-size: 11px;
+    }
+}
+
+component Reading inherits Row {
+    in property <string> value;
+    Text {
+        text: value;
+        color: Look.ink;
+        font-size: 13px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+}
+
+export component ConnectionPage inherits Page {
+    top: 10px;
+    HorizontalLayout {
+        alignment: start;
+        Btn {
+            text: Tr.s("conn.back");
+            clicked => { State.tab = 0; }
+        }
+    }
+    Body {
+        text: State.conn-verdict;
+        color: State.conn-bad ? Look.warn : Look.ink;
+    }
+    VerticalLayout {
+        Reading { text: Tr.s("conn.internet"); value: State.conn-internet; }
+        Reading { text: Tr.s("conn.modem"); value: State.conn-modem; }
+        Reading { text: Tr.s("conn.loss"); value: State.conn-loss; }
+        Reading { text: Tr.s("conn.dns"); value: State.conn-dns; last: true; }
+    }
+    chart := Rectangle {
+        height: 72px;
+        accessible-role: image;
+        accessible-label: Tr.a("conn.chart", State.conn-max);
+        for v[i] in State.conn-bars: Rectangle {
+            x: i * 6px;
+            width: 4px;
+            // Yanıtsız ölçüm tam boy ve kırmızı; böylece kısa bir ping sanılmaz.
+            height: v < 0 ? 71px : max(2px, v * 71px);
+            y: 71px - self.height;
+            background: v < 0 ? Look.bad : Look.muted;
+        }
+        Hairline { y: parent.height - 1px; }
+    }
+    Note { text: Tr.a("conn.chart", State.conn-max); }
+    Note {
+        text: Tr.s("conn.note");
+        font-size: 11px;
+    }
+}
+
+export component SitesPage inherits Page {
+    VerticalLayout {
+        LinkRow {
+            text: Tr.s("diag.title");
+            clicked => { State.tab = 12; }
+        }
+        LinkRow {
+            text: Tr.s("apps.title");
+            value: State.apps.length == 0 ? "" : State.apps.length;
+            clicked => { State.tab = 13; }
+        }
+    }
+    Note { text: State.only-selected ? Tr.s("sites.note.selected") : Tr.s("sites.note.all"); }
+    HorizontalLayout {
+        spacing: 8px;
+        field := LineEdit {
+            placeholder-text: Tr.s("sites.placeholder");
+            horizontal-stretch: 1;
+            accessible-label: Tr.s("a11y.add");
+            accepted(t) => { if (State.add-site(t)) { self.text = ""; } }
+        }
+        Btn {
+            text: Tr.s("sites.add");
+            clicked => { if (State.add-site(field.text)) { field.text = ""; } }
+        }
+    }
+    VerticalLayout {
+        for s[i] in State.sites: Rectangle {
+            height: 48px;
+            Hairline { y: parent.height - 1px; }
+            HorizontalLayout {
+                spacing: 10px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    accessible-role: button;
+                    accessible-label: s.name + ", " + Tr.s("tile.method");
+                    accessible-action-default => { name.clicked(); }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 1px;
+                        Text {
+                            text: s.name;
+                            color: s.on ? Look.ink : Look.muted;
+                            font-size: 13px;
+                            font-weight: name.has-hover ? 600 : 400;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: s.detail;
+                            color: Look.muted;
+                            font-size: 11px;
+                            overflow: elide;
+                        }
+                    }
+                    name := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            State.site-index = i;
+                            State.tab = 11;
+                        }
+                    }
+                }
+                if s.changed: Text {
+                    text: Tr.s("sites.pending");
+                    color: Look.warn;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+                if !s.changed && s.on: SiteState { state: s.state; }
+                if !s.changed && !s.on: Text {
+                    text: State.only-selected ? Tr.s("sites.off") : Tr.s("sites.exempt");
+                    color: Look.muted;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Toggle {
+                        label: Tr.a("a11y.sites", s.name);
+                        checked: s.on;
+                        toggled(v) => { State.toggle-site(i, v); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    CrossBtn {
+                        label: Tr.a("sites.remove", s.name);
+                        clicked => { State.remove-site(i); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component NetworkPage inherits Page {
+    Heading { text: Tr.s("net.isp"); }
+    Note { text: Tr.s("net.isp.note"); }
+    VerticalLayout {
+        for i in State.isps: Option {
+            text: i.name;
+            checked: i.id == State.isp;
+            clicked => { State.pick-isp(i.id); }
+        }
+    }
+    Hairline { }
+    Heading { text: Tr.s("net.dns"); }
+    VerticalLayout {
+        for i in State.dns-list: Option {
+            text: i.name;
+            note: i.info;
+            checked: i.id == State.dns;
+            clicked => { State.pick-dns(i.id); }
+        }
+    }
+    Btn {
+        text: State.dns-testing ? Tr.s("net.dns.finding") : Tr.s("net.dns.find");
+        enabled: State.alive && !State.dns-testing;
+        clicked => { State.test-dns(); }
+    }
+    if State.dns-best != "": Body { text: State.dns-best; }
+    VerticalLayout {
+        spacing: 6px;
+        Body { text: Tr.s("net.dns.own"); }
+        HorizontalLayout {
+            spacing: 8px;
+            LineEdit {
+                text <=> State.dns-url;
+                placeholder-text: "https://dns.example.com/dns-query";
+                accessible-label: Tr.s("net.dns.own");
+                horizontal-stretch: 1;
+                accepted => { State.set-dns-url(); }
+            }
+            Btn {
+                text: Tr.s("net.dns.own.use");
+                enabled: State.alive && !State.waiting && State.dns-url != "";
+                clicked => { State.set-dns-url(); }
+            }
+        }
+        if State.own-dns: Btn {
+            text: Tr.s("net.dns.own.remove");
+            enabled: State.alive && !State.waiting;
+            clicked => { State.remove-dns-url(); }
+        }
+        Note { text: Tr.s("net.dns.own.note"); }
+    }
+    if State.local-dns: Hairline { }
+    if State.local-dns: VerticalLayout {
+        spacing: 8px;
+        Heading { text: Tr.s("windns.title"); }
+        Note {
+            text: Tr.s("windns.note");
+            color: Look.warn;
+        }
+        Btn {
+            text: Tr.s("windns.reset");
+            // Şifreli DNS çalışmıyorken döndürmek, sağlayıcının sahte yanıtlarına geri götürür.
+            enabled: State.running && State.dns != "off" && !State.waiting;
+            clicked => { State.reset-windows-dns(); }
+        }
+    }
+}
+
+export component TestPage inherits Page {
+    Heading { text: Tr.s("test.title"); }
+    Note { text: Tr.a("test.note", State.isp-name); }
+    Btn {
+        text: State.busy ? Tr.s("test.busy") : Tr.s("test.run");
+        primary: true;
+        enabled: State.alive && !State.busy && State.changes == 0;
+        clicked => { State.run-test(); }
+    }
+    if State.changes > 0: Note {
+        text: Tr.s("test.apply");
+        color: Look.warn;
+    }
+    if State.report != "": Body {
+        text: State.report;
+        color: State.result == "fail" ? Look.bad : Look.ink;
+    }
+    Rectangle { height: 10px; }
+    Hairline { }
+    Heading { text: Tr.s("own.title"); }
+    Note { text: Tr.s("own.note"); }
+    VerticalLayout {
+        spacing: 2px;
+        for m in State.own: HorizontalLayout {
+            spacing: 6px;
+            Option {
+                text: m.name;
+                note: m.info;
+                checked: m.id == State.method;
+                enabled: !State.busy;
+                horizontal-stretch: 1;
+                clicked => { State.pick-method(m.id); }
+            }
+            VerticalLayout {
+                alignment: center;
+                Btn {
+                    text: Tr.s("own.try");
+                    pad: 9px;
+                    enabled: State.running && !State.busy;
+                    clicked => { State.try-own(m.id); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Btn {
+                    text: Tr.s("own.edit");
+                    pad: 9px;
+                    enabled: !State.busy;
+                    clicked => { State.edit-own(m.id); }
+                }
+            }
+        }
+    }
+    Btn {
+        text: Tr.s("own.new");
+        enabled: State.alive;
+        clicked => { State.new-own(); }
+    }
+    Rectangle { height: 6px; }
+    Accordion {
+        text: Tr.s("test.ready");
+        value: State.ready-name;
+        open <=> State.methods-open;
+    }
+    if State.methods-open: VerticalLayout {
+        for m in State.methods: Option {
+            text: m.name;
+            note: m.info;
+            checked: m.id == State.method;
+            enabled: !State.busy;
+            clicked => { State.pick-method(m.id); }
+        }
+    }
+}
+
+export component OwnPage inherits Page {
+    private property <bool> confirm;
+    top: 10px;
+    Back { to: 3; title: State.ed-id == "" ? Tr.s("own.new") : Tr.s("own.edit-title"); }
+    VerticalLayout {
+        spacing: 4px;
+        Body { text: Tr.s("own.name"); }
+        LineEdit {
+            text <=> State.ed-name;
+            accessible-label: Tr.s("own.name");
+            placeholder-text: Tr.s("own.name.hint");
+        }
+    }
+    VerticalLayout {
+        Heading { text: Tr.s("own.split"); }
+        ToggleRow {
+            text: Tr.s("own.split2");
+            note: Tr.s("own.split2.note");
+            checked: State.ed-split;
+            toggled(v) => { State.ed-split = v; }
+        }
+        ToggleRow {
+            text: Tr.s("method.sni");
+            note: Tr.s("own.sni.note");
+            checked: State.ed-sni;
+            toggled(v) => { State.ed-sni = v; }
+        }
+        ToggleRow {
+            text: Tr.s("method.ters");
+            note: Tr.s("own.reverse.note");
+            checked: State.ed-reverse;
+            enabled: State.ed-split || State.ed-sni;
+            toggled(v) => { State.ed-reverse = v; }
+        }
+        ToggleRow {
+            text: Tr.s("own.overlap");
+            note: Tr.s("own.overlap.note");
+            checked: State.ed-overlap;
+            enabled: State.ed-reverse && (State.ed-split || State.ed-sni);
+            toggled(v) => { State.ed-overlap = v; }
+        }
+    }
+    VerticalLayout {
+        Heading { text: Tr.s("own.fake"); }
+        Note { text: Tr.s("own.fake.note"); }
+        Row {
+            text: Tr.s("own.range");
+            Segmented {
+                items: [Tr.s("own.range.none"), Tr.s("own.range.auto"), Tr.s("own.range.manual")];
+                current: State.ed-range;
+                picked(i) => { State.ed-range = i; }
+            }
+        }
+        if State.ed-range == 2: Row {
+            text: Tr.s("own.range.hops");
+            SpinBox {
+                width: 120px;
+                minimum: 1;
+                maximum: 12;
+                value <=> State.ed-ttl;
+                accessible-label: Tr.s("own.range.hops");
+            }
+        }
+        ToggleRow {
+            text: Tr.s("own.md5");
+            note: Tr.s("own.md5.note");
+            checked: State.ed-md5;
+            toggled(v) => { State.ed-md5 = v; }
+        }
+        ToggleRow {
+            text: Tr.s("own.badsum");
+            note: Tr.s("own.badsum.note");
+            checked: State.ed-badsum;
+            toggled(v) => { State.ed-badsum = v; }
+        }
+        ToggleRow {
+            text: Tr.s("own.badseq");
+            note: Tr.s("own.badseq.note");
+            checked: State.ed-badseq;
+            toggled(v) => { State.ed-badseq = v; }
+        }
+        Row {
+            text: Tr.s("own.repeat");
+            last: true;
+            Segmented {
+                items: ["1", "2", "3"];
+                current: State.ed-repeat - 1;
+                picked(i) => { State.ed-repeat = i + 1; }
+            }
+        }
+    }
+    if State.ed-message != "": Body {
+        text: State.ed-message;
+        color: Look.bad;
+    }
+    Btn {
+        text: Tr.s("own.save");
+        primary: true;
+        enabled: State.alive && !State.waiting;
+        clicked => { State.save-own(); }
+    }
+    if State.ed-id != "": HorizontalLayout {
+        spacing: 8px;
+        Btn {
+            text: root.confirm ? Tr.s("own.delete.yes") : Tr.s("own.delete");
+            enabled: State.alive && !State.waiting;
+            horizontal-stretch: 1;
+            clicked => {
+                if (root.confirm) { State.delete-own(State.ed-id); } else { root.confirm = true; }
+            }
+        }
+        if root.confirm: Btn {
+            text: Tr.s("common.cancel");
+            horizontal-stretch: 1;
+            clicked => { root.confirm = false; }
+        }
+    }
+}
+
+export component SitePage inherits Page {
+    private property <SiteRow> s: State.sites[State.site-index];
+    top: 10px;
+    Back { to: 1; title: s.name; }
+    Note { text: s.domains; }
+    Heading { text: Tr.s("site.method"); }
+    Note { text: Tr.s("site.method.note"); }
+    VerticalLayout {
+        Option {
+            text: Tr.s("site.method.general");
+            note: State.method-name;
+            checked: s.method == "";
+            clicked => { State.set-site-method(State.site-index, ""); }
+        }
+        for m in State.own: Option {
+            text: m.name;
+            checked: m.id == s.method;
+            clicked => { State.set-site-method(State.site-index, m.id); }
+        }
+        for m in State.methods: Option {
+            text: m.name;
+            checked: m.id == s.method;
+            clicked => { State.set-site-method(State.site-index, m.id); }
+        }
+    }
+}
+
+export component DiagPage inherits Page {
+    top: 10px;
+    Back { to: 1; title: Tr.s("diag.title"); }
+    Note { text: Tr.s("diag.note"); }
+    HorizontalLayout {
+        spacing: 8px;
+        LineEdit {
+            text <=> State.diag-host;
+            placeholder-text: Tr.s("sites.placeholder");
+            accessible-label: Tr.s("diag.title");
+            horizontal-stretch: 1;
+            enabled: !State.diag-busy;
+            accepted => { State.run-diag(); }
+        }
+        Btn {
+            text: State.diag-busy ? Tr.s("test.busy") : Tr.s("diag.run");
+            primary: true;
+            enabled: State.alive && !State.diag-busy && !State.busy;
+            clicked => { State.run-diag(); }
+        }
+    }
+    if State.diag-busy: Note { text: Tr.s("diag.wait"); }
+    if State.diag-title != "": Text {
+        text: State.diag-title;
+        color: State.diag-bad ? Look.warn : Look.ink;
+        font-size: 15px;
+        font-weight: 600;
+        wrap: word-wrap;
+    }
+    if State.diag-advice != "": Body { text: State.diag-advice; }
+    VerticalLayout {
+        for r[i] in State.diag-rows: Row {
+            text: r.name;
+            last: i == State.diag-rows.length - 1;
+            Text {
+                text: r.info;
+                color: r.id == "ok" ? Look.good : r.id == "bad" ? Look.bad : Look.muted;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if State.diag-stuck: Btn {
+        text: Tr.s("diag.add");
+        enabled: !State.busy && !State.waiting;
+        clicked => { State.diag-add(); }
+    }
+}
+
+export component AppsPage inherits Page {
+    top: 10px;
+    Back { to: 1; title: Tr.s("apps.title"); }
+    Note { text: Tr.s("apps.note"); }
+    VerticalLayout {
+        for a in State.apps: HorizontalLayout {
+            height: 40px;
+            Body {
+                text: a;
+                horizontal-stretch: 1;
+                overflow: elide;
+                wrap: no-wrap;
+            }
+            VerticalLayout {
+                alignment: center;
+                CrossBtn {
+                    label: Tr.a("sites.remove", a);
+                    clicked => { State.remove-app(a); }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Btn {
+            text: Tr.s("apps.running");
+            horizontal-stretch: 1;
+            clicked => { State.list-apps(); }
+        }
+        Btn {
+            text: Tr.s("apps.pick");
+            horizontal-stretch: 1;
+            clicked => { State.pick-app(); }
+        }
+    }
+    if State.running-apps.length > 0: Heading { text: Tr.s("apps.choose"); }
+    VerticalLayout {
+        for a in State.running-apps: LinkRow {
+            text: a;
+            clicked => { State.add-app(a); }
+        }
+    }
+}
+
+component Figure inherits VerticalLayout {
+    in property <string> name;
+    in property <string> value;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    spacing: 2px;
+    Text {
+        text: value == "" ? "-" : value;
+        color: Look.ink;
+        font-size: 17px;
+        font-weight: 600;
+        horizontal-alignment: center;
+    }
+    Note {
+        text: name;
+        horizontal-alignment: center;
+    }
+}
+
+export component SpeedPage inherits Page {
+    gap: 14px;
+    Heading { text: Tr.s("speed.title"); }
+    VerticalLayout {
+        spacing: 0px;
+        padding-top: 6px;
+        Text {
+            text: State.speed-busy ? State.speed-now : State.speed-down == "" ? "-" : State.speed-down;
+            color: Look.ink;
+            font-size: 52px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        Note {
+            text: "Mbps, " + (!State.speed-busy ? Tr.s("speed.down") : State.speed-phase == 0 ? Tr.s("speed.ping") : State.speed-phase == 1 ? Tr.s("speed.down") : Tr.s("speed.up"));
+            horizontal-alignment: center;
+        }
+    }
+    Rectangle {
+        height: 3px;
+        background: Look.line;
+        Rectangle {
+            x: 0;
+            width: parent.width * (State.speed-busy ? State.speed-part : 0);
+            background: Look.ink;
+        }
+    }
+    HorizontalLayout {
+        Figure { name: Tr.s("speed.down"); value: State.speed-down; }
+        Figure { name: Tr.s("speed.up"); value: State.speed-up; }
+        Figure { name: Tr.s("speed.ping"); value: State.speed-ping; }
+        Figure { name: Tr.s("speed.jitter"); value: State.speed-jitter; }
+    }
+    Btn {
+        text: State.speed-busy ? Tr.s("speed.stop") : State.speed-down == "" ? Tr.s("speed.run") : Tr.s("speed.again");
+        primary: !State.speed-busy;
+        clicked => {
+            if (State.speed-busy) { State.stop-speed(); } else { State.run-speed(); }
+        }
+    }
+    if State.speed-message != "": Body {
+        text: State.speed-message;
+        color: Look.bad;
+    }
+    Note { text: Tr.s("speed.note"); }
+    LinkRow {
+        text: Tr.s("conn.open");
+        value: State.conn-internet;
+        clicked => { State.tab = 5; }
+    }
+}
+
+component Answer inherits VerticalLayout {
+    in property <string> q;
+    in property <string> a;
+    spacing: 3px;
+    Heading { text: q; }
+    Note { text: a; }
+}
+
+component PauseBtn inherits Btn {
+    in property <int> index;
+    text: State.pauses[index].name;
+    enabled: State.alive && !State.waiting && (State.running || State.pause > 0);
+    horizontal-stretch: 1;
+    clicked => { State.set-pause(State.pauses[index].id.to-float()); }
+}
+
+export component PausePage inherits Page {
+    private property <int> custom: min(1440, State.pause-hours * 60 + State.pause-minutes);
+    top: 10px;
+    gap: 12px;
+    Back { to: 0; title: Tr.s("pause.title"); }
+    Note { text: Tr.s("pause.note"); }
+    if State.pause > 0: VerticalLayout {
+        spacing: 8px;
+        Body { text: State.sub; }
+        Btn {
+            text: Tr.s("pause.resume");
+            primary: true;
+            enabled: !State.waiting;
+            clicked => { State.set-pause(0); }
+        }
+    }
+    if !State.running && State.pause == 0: Note {
+        text: Tr.s("pause.off");
+        color: Look.warn;
+    }
+    VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            PauseBtn { index: 0; width: (root.visible-width - 48px) / 3; }
+            PauseBtn { index: 1; width: (root.visible-width - 48px) / 3; }
+            PauseBtn { index: 2; width: (root.visible-width - 48px) / 3; }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            PauseBtn { index: 3; width: (root.visible-width - 48px) / 3; }
+            PauseBtn { index: 4; width: (root.visible-width - 48px) / 3; }
+            PauseBtn { index: 5; width: (root.visible-width - 48px) / 3; }
+        }
+    }
+    Hairline { }
+    Heading { text: Tr.s("pause.custom"); }
+    HorizontalLayout {
+        spacing: 8px;
+        SpinBox {
+            horizontal-stretch: 1;
+            minimum: 0;
+            maximum: 24;
+            value <=> State.pause-hours;
+            accessible-label: Tr.s("pause.hours");
+        }
+        Body { text: Tr.s("pause.hours"); }
+        SpinBox {
+            horizontal-stretch: 1;
+            minimum: 0;
+            maximum: 59;
+            step-size: 5;
+            value <=> State.pause-minutes;
+            accessible-label: Tr.s("pause.minutes");
+        }
+        Body { text: Tr.s("pause.minutes"); }
+    }
+    Btn {
+        text: Tr.s("pause.start");
+        enabled: State.alive && !State.waiting && (State.running || State.pause > 0) && root.custom > 0;
+        clicked => { State.set-pause(root.custom); }
+    }
+}
+
+export component HelpPage inherits Page {
+    top: 10px;
+    gap: 14px;
+    Back { to: 4; title: Tr.s("help.title"); }
+    Answer { q: Tr.s("help.q1"); a: Tr.s("help.a1"); }
+    Answer { q: Tr.s("help.q2"); a: Tr.s("help.a2"); }
+    Answer { q: Tr.s("help.q3"); a: Tr.s("help.a3"); }
+    Answer { q: Tr.s("help.q4"); a: Tr.s("help.a4"); }
+    Answer { q: Tr.s("help.q5"); a: Tr.s("help.a5"); }
+    Btn {
+        text: Tr.s("fb.title");
+        clicked => { State.tab = 7; }
+    }
+}
+
+export component FeedbackPage inherits Page {
+    top: 10px;
+    Back { to: 4; title: Tr.s("fb.title"); }
+    Note { text: Tr.s("fb.note"); }
+    Segmented {
+        items: [Tr.s("fb.bug"), Tr.s("fb.idea"), Tr.s("fb.question")];
+        current: State.fb-kind;
+        enabled: !State.fb-sending;
+        picked(i) => { State.fb-kind = i; }
+    }
+    TextEdit {
+        height: 96px;
+        font-size: 13px;
+        wrap: word-wrap;
+        text <=> State.fb-text;
+        placeholder-text: Tr.s("fb.placeholder");
+        accessible-label: Tr.s("fb.message");
+        enabled: !State.fb-sending;
+    }
+    VerticalLayout {
+        spacing: 4px;
+        Body { text: Tr.s("fb.email"); }
+        LineEdit {
+            text <=> State.fb-email;
+            accessible-label: Tr.s("fb.email");
+            enabled: !State.fb-sending;
+        }
+        Note { text: Tr.s("fb.email.note"); }
+    }
+    ToggleRow {
+        text: Tr.s("fb.report");
+        note: Tr.s("fb.report.note");
+        checked: State.fb-report;
+        last: true;
+        toggled(v) => { State.fb-report = v; }
+    }
+    if State.fb-message != "": Body {
+        text: State.fb-message;
+        color: State.fb-bad ? Look.bad : Look.good;
+    }
+    Btn {
+        text: State.fb-sending ? Tr.s("fb.sending") : Tr.s("fb.send");
+        primary: true;
+        enabled: !State.fb-sending;
+        clicked => { State.send-feedback(); }
+    }
+}
+
+export component SettingsPage inherits Page {
+    private property <bool> confirm;
+    gap: 18px;
+    VerticalLayout {
+        Heading { text: Tr.s("group.general"); }
+        Row {
+            text: Tr.s("set.lang");
+            Select {
+                label: Tr.s("set.lang");
+                text: State.lang-name;
+                items: State.langs;
+                current: State.lang;
+                menu-width: 140px;
+                width: 140px;
+                picked(i) => { State.pick-lang(i); }
+            }
+        }
+        Row {
+            text: Tr.s("set.theme");
+            Segmented {
+                items: [Tr.s("theme.system"), Tr.s("theme.light"), Tr.s("theme.dark")];
+                current: State.theme;
+                picked(i) => { State.pick-theme(i); }
+            }
+        }
+        ToggleRow {
+            text: Tr.s("set.tray");
+            note: Tr.s("set.tray.note");
+            checked: State.autostart;
+            toggled(v) => { State.set-preference("Simge", v); }
+        }
+        ToggleRow {
+            text: Tr.s("set.notify");
+            checked: State.notify;
+            toggled(v) => { State.set-preference("Bildirim", v); }
+        }
+        if State.can-update: ToggleRow {
+            text: Tr.s("set.update");
+            note: Tr.s("set.update.note");
+            checked: State.check-updates;
+            toggled(v) => { State.set-preference("Guncelleme", v); }
+        }
+    }
+    VerticalLayout {
+        Heading { text: Tr.s("group.connection"); }
+        ToggleRow {
+            text: Tr.s("set.autofix");
+            note: Tr.s("set.autofix.note");
+            checked: State.autofix;
+            toggled(v) => { State.set-flag("autofix", v); }
+        }
+        ToggleRow {
+            text: Tr.s("set.pernet");
+            note: Tr.s("set.pernet.note");
+            checked: State.per-network;
+            toggled(v) => { State.set-flag("pernet", v); }
+        }
+        ToggleRow {
+            text: Tr.s("set.voice");
+            note: Tr.s("set.voice.note");
+            checked: State.voice;
+            toggled(v) => { State.set-flag("voice", v); }
+        }
+        VerticalLayout {
+            padding-top: 9px;
+            padding-bottom: 10px;
+            spacing: 2px;
+            Body { text: Tr.s("set.quic"); }
+            Note { text: Tr.s("set.quic.note"); }
+            Rectangle { height: 4px; }
+            Segmented {
+                items: [Tr.s("mode.all"), Tr.s("quic.listed"), Tr.s("sites.off")];
+                current: State.quic;
+                picked(i) => { State.set-quic(i); }
+            }
+        }
+        Hairline { }
+        ToggleRow {
+            text: Tr.s("set.http");
+            checked: State.http;
+            toggled(v) => { State.set-flag("http", v); }
+        }
+    }
+    VerticalLayout {
+        Heading { text: Tr.s("group.help"); }
+        LinkRow {
+            text: Tr.s("help.title");
+            clicked => { State.tab = 6; }
+        }
+        LinkRow {
+            text: Tr.s("fb.title");
+            clicked => { State.tab = 7; }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        Heading { text: Tr.s("group.data"); }
+        HorizontalLayout {
+            spacing: 8px;
+            Btn {
+                text: Tr.s("set.export");
+                horizontal-stretch: 1;
+                clicked => { State.export-settings(); }
+            }
+            Btn {
+                text: Tr.s("set.import");
+                horizontal-stretch: 1;
+                clicked => { State.import-settings(); }
+            }
+        }
+        Btn {
+            text: Tr.s("set.report");
+            clicked => { State.copy-report(); }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        Heading { text: Tr.s("set.remove"); }
+        Note { text: Tr.s("set.remove.note"); }
+        HorizontalLayout {
+            spacing: 8px;
+            if !root.confirm: Btn {
+                text: Tr.s("set.remove.run");
+                horizontal-stretch: 1;
+                clicked => { root.confirm = true; }
+            }
+            if root.confirm: Btn {
+                text: Tr.s("set.remove.yes");
+                primary: true;
+                enabled: !State.waiting;
+                horizontal-stretch: 1;
+                clicked => { State.uninstall(); }
+            }
+            if root.confirm: Btn {
+                text: Tr.s("common.cancel");
+                horizontal-stretch: 1;
+                clicked => { root.confirm = false; }
+            }
+        }
+    }
+    Note {
+        text: Tr.a("set.about", State.version);
+        font-size: 11px;
+    }
+}

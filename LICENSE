@@ -1,0 +1,71 @@
+SINKID DPI LİSANSI
+Telif hakkı (c) 2026 Sinkid (github.com/S1nkidx). Tüm hakları saklıdır.
+
+Programın tek resmî yayın yeri: https://github.com/S1nkidx/sinkid-dpi
+Başka hiçbir yerde yayımlanmasına izin verilmemiştir.
+
+Bu depodaki kaynak kod, ne yaptığı görülebilsin ve denetlenebilsin diye herkese
+açıktır. Açık olması, kopyalama izni verildiği anlamına gelmez.
+
+1. İzin verilenler
+   - Kaynak kodu okumak ve incelemek.
+   - Resmî sayfadan yayımlanan, değiştirilmemiş programı ücretsiz indirip kullanmak.
+   - Kodu yalnızca incelemek ya da güvenliğini doğrulamak için kendi bilgisayarında
+     derleyip çalıştırmak.
+   - Resmî sayfanın bağlantısını paylaşmak.
+
+2. Önceden yazılı izin olmadan yasak olanlar
+   - Kodun ya da programın tamamını veya bir bölümünü kopyalamak, başka bir projede
+     kullanmak, yeniden yayımlamak veya dağıtmak.
+   - Programı ya da kodunu, değiştirilmiş olsun olmasın, GitHub'da veya başka bir sitede,
+     mağazada, forumda ya da dosya paylaşım yerinde yayımlamak. Bu yasak, kendi adınızla,
+     hak sahibinin adıyla ya da isimsiz yapılması fark etmeksizin geçerlidir.
+   - Depoyu çatallayıp (fork) kendi sürümünü yapmak, değiştirilmiş ya da türetilmiş
+     sürümler hazırlamak veya dağıtmak.
+   - Programın kendisini mi yoksa bir kopyasını mı sunduğu konusunda insanları yanıltmak,
+     resmî sürüm ya da hak sahibi gibi görünmek.
+   - Programı ya da kodunu satmak, ücretli bir ürün veya hizmetin parçası yapmak.
+   - "Sinkid DPI" adını, simgesini ya da arayüzünü başka bir projede kullanmak.
+   - Telif ve lisans bildirimlerini kaldırmak.
+   - Programı ya da kodunu, kullanıcıların şifre, çerez, trafik ya da kişisel bilgilerini
+     toplamak, zararlı yazılım dağıtmak veya başkasının bilgisayarına izinsiz erişmek
+     için kullanmak ya da değiştirmek. Bunun için hiçbir koşulda izin verilmez.
+
+3. Üçüncü taraf bileşenler
+   Bu lisans yalnızca Sinkid DPI'ın kendi kodunu ve arayüzünü kapsar. WinDivert, Slint ve
+   kaynak/THIRD_PARTY.md dosyasındaki diğer bileşenler kendi lisanslarına tabidir; bu lisans
+   o lisansların verdiği hakları kısıtlamaz. WinDivert'in LGPL v3 lisansının gerektirdiği
+   ölçüde, WinDivert'i değiştirilmiş bir sürümüyle değiştirmek için programı kendi
+   kullanımınız için uyarlayabilir ve bu değişikliklerde hata ayıklamak için tersine
+   mühendislik yapabilirsiniz. Fok ve geyik çizimlerinin hakları sahiplerine aittir.
+
+4. Yasal haklar
+   Yasaların tanıdığı ve sözleşmeyle kaldırılamayan haklar ile GitHub Hizmet
+   Şartları'nın GitHub kullanıcılarına tanıdığı haklar (herkese açık bir
+   depoyu GitHub üzerinde görüntüleme ve GitHub'ın çatallama işleviyle kopyalama)
+   saklıdır. Bu haklar GitHub ile sınırlıdır; böyle bir kopyayı değiştirme, sürüm olarak
+   yayımlama, GitHub dışına taşıma ya da başka bir adla sunma izni vermez.
+
+5. Sorumluluk
+   Program "olduğu gibi" sunulur, hiçbir garanti verilmez. Yasaların izin verdiği ölçüde,
+   kullanımından doğan zararlardan hak sahibi sorumlu değildir.
+
+Bu koşullara uyulmazsa verilen izinler kendiliğinden sona erer.
+
+------------------------------------------------------------------------------
+
+SINKID DPI LICENSE (English summary; the Turkish text prevails)
+Copyright (c) 2026 Sinkid (github.com/S1nkidx). All rights reserved.
+The only official source is https://github.com/S1nkidx/sinkid-dpi.
+
+The source code is published so that it can be read and audited. This is not an
+open source license. You may read the code, use the unmodified official program
+free of charge, build it locally for review, and share links to the official page.
+Without prior written permission you may not copy, reuse, redistribute, publish
+modified versions of, or sell the code or the program, nor use its name, icon or
+interface. You may not fork it to make your own version, nor upload it, modified or
+not, to GitHub or any other site, whether under your name, the owner's name or none.
+Using or modifying it to collect passwords, cookies, traffic or personal
+data, or to spread malware, is never permitted. Third-party components remain under
+their own licenses, whose rights are not restricted, including those LGPL v3 grants for WinDivert. Mandatory legal rights
+and the GitHub Terms of Service are unaffected. Provided "as is", without warranty.

@@ -1,0 +1,21 @@
+[workspace]
+members = ["core", "app"]
+exclude = ["tools/dlltool"]
+resolver = "2"
+
+[workspace.package]
+version = "0.10.0"
+edition = "2021"
+license-file = "../LICENSE"
+publish = false
+
+# Günlük derleme: kütüphaneler bir kez optimize edilir, kendi kodumuz hızlı derlenir.
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

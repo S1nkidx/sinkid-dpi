@@ -1,0 +1,519 @@
+// Renkler, metin erişimi ve küçük bileşenler.
+// Arayüz siyah-beyazdır; renk yalnızca durum bilgisinde ve piksel çizimlerde kullanılır.
+
+// Metinler Rust tarafındaki çeviri dosyalarından gelir; lang değişince hepsi yenilenir.
+export global Tr {
+    in property <int> lang;
+    pure callback text(string, string, int) -> string;
+    public pure function s(key: string) -> string { return text(key, "", lang); }
+    public pure function a(key: string, value: string) -> string { return text(key, value, lang); }
+}
+
+export global Look {
+    in property <bool> dark: true;
+    out property <color> bg: dark ? #171717 : #fafafa;
+    out property <color> field: dark ? #202020 : #ffffff;
+    out property <color> hover: dark ? #262626 : #eeeeee;
+    out property <color> line: dark ? #2e2e2e : #dfdfdf;
+    out property <color> edge: dark ? #4a4a4a : #b9b9b9;
+    out property <color> ink: dark ? #f1f1f1 : #1b1b1b;
+    out property <color> muted: dark ? #9d9d9d : #666666;
+    out property <color> good: dark ? #63c07f : #1f7a3d;
+    out property <color> bad: dark ? #ea8074 : #b3372b;
+    out property <color> warn: dark ? #dca84b : #8a5a00;
+}
+
+export component Body inherits Text {
+    color: Look.ink;
+    font-size: 13px;
+    wrap: word-wrap;
+    vertical-alignment: center;
+}
+
+export component Note inherits Text {
+    color: Look.muted;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+export component Heading inherits Text {
+    color: Look.ink;
+    font-size: 13px;
+    font-weight: 600;
+    wrap: word-wrap;
+}
+
+export component Hairline inherits Rectangle {
+    height: 1px;
+    background: Look.line;
+}
+
+export component Btn {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    // Çerçevesiz, satır içi kullanım
+    in property <bool> plain;
+    in property <length> pad: plain ? 8px : 14px;
+    callback clicked;
+    min-height: plain ? 26px : 32px;
+    min-width: label.preferred-width + 2 * pad;
+    opacity: enabled ? 1 : 0.4;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (enabled) { clicked(); } }
+
+    fs := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: 4px;
+        background: primary ? Look.ink : ta.has-hover && root.enabled ? Look.hover : plain ? transparent : Look.field;
+        border-width: fs.has-focus ? 2px : primary || plain ? 0px : 1px;
+        border-color: fs.has-focus ? (primary ? Look.muted : Look.ink) : Look.edge;
+        opacity: primary && ta.has-hover && root.enabled ? 0.88 : 1;
+    }
+    label := Text {
+        text: root.text;
+        color: primary ? Look.bg : Look.ink;
+        font-size: plain ? 12px : 13px;
+        font-weight: primary ? 600 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component CrossBtn {
+    in property <string> label;
+    callback clicked;
+    width: 28px;
+    height: 28px;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { clicked(); }
+    Rectangle {
+        border-radius: 4px;
+        background: ta.has-hover ? Look.hover : transparent;
+    }
+    Path {
+        width: 9px;
+        height: 9px;
+        stroke: ta.has-hover ? Look.ink : Look.muted;
+        stroke-width: 1.3px;
+        commands: "M 0 0 L 10 10 M 10 0 L 0 10";
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Accordion {
+    in property <string> text;
+    in property <string> value;
+    in-out property <bool> open;
+    height: 44px;
+    accessible-role: button;
+    accessible-label: text + ": " + value;
+    accessible-expandable: true;
+    accessible-expanded: open;
+    accessible-action-default => { open = !open; }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.open = !root.open;
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: 4px;
+        border-width: fs.has-focus ? 2px : 1px;
+        border-color: fs.has-focus ? Look.ink : Look.edge;
+        background: ta.has-hover ? Look.hover : Look.field;
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        Body {
+            text: root.text;
+            wrap: no-wrap;
+        }
+        Text {
+            text: value;
+            color: Look.muted;
+            font-size: 13px;
+            overflow: elide;
+            horizontal-stretch: 1;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Path {
+                width: 9px;
+                height: 5px;
+                stroke: Look.muted;
+                stroke-width: 1.3px;
+                commands: root.open ? "M 0 5 L 5 0 L 10 5" : "M 0 0 L 5 5 L 10 0";
+            }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open = !root.open; }
+    }
+}
+
+export component Toggle {
+    in property <bool> checked;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 36px;
+    height: 20px;
+    opacity: enabled ? 1 : 0.4;
+    accessible-role: switch;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-action-default => { if (enabled) { toggled(!checked); } }
+
+    fs := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.toggled(!root.checked);
+                return accept;
+            }
+            reject
+        }
+    }
+    if fs.has-focus: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: self.height / 2;
+        border-width: 2px;
+        border-color: Look.muted;
+    }
+    Rectangle {
+        border-radius: self.height / 2;
+        background: checked ? Look.ink : transparent;
+        border-width: checked ? 0px : 1px;
+        border-color: Look.muted;
+        Rectangle {
+            width: 12px;
+            height: 12px;
+            border-radius: 6px;
+            y: 4px;
+            x: checked ? parent.width - self.width - 4px : 4px;
+            background: checked ? Look.bg : Look.muted;
+            animate x { duration: 110ms; easing: ease-out; }
+        }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.checked); }
+    }
+}
+
+// Solda ad, sağda denetim olan satır
+export component Row {
+    in property <string> text;
+    in property <string> note;
+    in property <bool> last;
+    min-height: max(44px, inner.preferred-height);
+    inner := HorizontalLayout {
+        spacing: 12px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Body { text: root.text; }
+            if note != "": Note { text: root.note; }
+        }
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+    }
+    if !last: Hairline { y: parent.height - 1px; }
+}
+
+export component ToggleRow inherits Row {
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    Toggle {
+        label: root.text;
+        checked: root.checked;
+        enabled: root.enabled;
+        toggled(v) => { root.toggled(v); }
+    }
+}
+
+// Başka bir sayfaya götüren özet satırı
+export component LinkRow {
+    in property <string> text;
+    in property <string> value;
+    in property <color> value-color: Look.muted;
+    callback clicked;
+    height: 44px;
+    accessible-role: button;
+    accessible-label: text + ": " + value;
+    accessible-action-default => { clicked(); }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        x: -16px;
+        width: parent.width + 32px;
+        background: ta.has-hover || fs.has-focus ? Look.hover : transparent;
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Body {
+            text: root.text;
+            wrap: no-wrap;
+        }
+        Text {
+            text: value;
+            color: value-color;
+            font-size: 13px;
+            overflow: elide;
+            horizontal-stretch: 1;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Path {
+                width: 5px;
+                height: 9px;
+                stroke: Look.muted;
+                stroke-width: 1.3px;
+                commands: "M 0 0 L 5 5 L 0 10";
+            }
+        }
+    }
+    Hairline { y: parent.height - 1px; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Tek seçimlik satır
+export component Option {
+    in property <string> text;
+    in property <string> note;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback clicked;
+    accessible-role: radio-button;
+    accessible-label: text;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-action-default => { if (enabled) { clicked(); } }
+
+    fs := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        x: -8px;
+        width: parent.width + 16px;
+        border-radius: 4px;
+        background: ta.has-hover && root.enabled ? Look.hover : transparent;
+        border-width: fs.has-focus ? 2px : 0px;
+        border-color: Look.muted;
+    }
+    HorizontalLayout {
+        padding-top: 7px;
+        padding-bottom: 7px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: start;
+            padding-top: 2px;
+            Rectangle {
+                width: 14px;
+                height: 14px;
+                border-radius: 7px;
+                border-width: checked ? 4.5px : 1px;
+                border-color: checked ? Look.ink : Look.muted;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Body {
+                text: root.text;
+                font-weight: checked ? 600 : 400;
+            }
+            if note != "": Note { text: root.note; }
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Segmented {
+    in property <[string]> items;
+    in property <int> current;
+    in property <bool> enabled: true;
+    callback picked(int);
+    height: 28px;
+    Rectangle {
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Look.edge;
+    }
+    HorizontalLayout {
+        for t[i] in items: Rectangle {
+            horizontal-stretch: 1;
+            min-width: l.preferred-width + 20px;
+            border-radius: 4px;
+            background: i == current ? Look.ink : ta.has-hover ? Look.hover : transparent;
+            accessible-role: radio-button;
+            accessible-label: t;
+            accessible-checkable: true;
+            accessible-checked: i == current;
+            accessible-action-default => { root.picked(i); }
+            l := Text {
+                text: t;
+                font-size: 12px;
+                color: i == current ? Look.bg : Look.ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            ta := TouchArea {
+                enabled: root.enabled;
+                mouse-cursor: pointer;
+                clicked => { root.picked(i); }
+            }
+        }
+    }
+}
+
+export struct Choice {
+    id: string,
+    name: string,
+    info: string,
+}
+
+// Açılır liste
+export component Select {
+    in property <[Choice]> items;
+    in property <string> current;
+    in property <string> text;
+    in property <string> label;
+    in property <length> menu-width: 170px;
+    in property <bool> plain;
+    callback picked(string);
+    min-height: 28px;
+    min-width: l.preferred-width + 34px;
+    accessible-role: button;
+    accessible-label: label + ": " + text;
+    accessible-action-default => { menu.show(); }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " " || e.text == Key.DownArrow) {
+                menu.show();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: 4px;
+        border-width: fs.has-focus ? 2px : plain ? 0px : 1px;
+        border-color: fs.has-focus ? Look.ink : Look.edge;
+        background: ta.has-hover ? Look.hover : transparent;
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 9px;
+        spacing: 6px;
+        l := Text {
+            text: root.text;
+            color: Look.ink;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            Path {
+                width: 8px;
+                height: 4px;
+                stroke: Look.muted;
+                stroke-width: 1.3px;
+                commands: "M 0 0 L 5 5 L 10 0";
+            }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { menu.show(); }
+    }
+    menu := PopupWindow {
+        x: root.width - root.menu-width;
+        y: root.height + 4px;
+        width: root.menu-width;
+        height: root.items.length * 32px + 10px;
+        Rectangle {
+            background: Look.field;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Look.edge;
+            VerticalLayout {
+                padding: 5px;
+                padding-left: 14px;
+                padding-right: 14px;
+                for i in root.items: Option {
+                    height: 32px;
+                    text: i.name;
+                    checked: i.id == root.current;
+                    clicked => { root.picked(i.id); }
+                }
+            }
+        }
+    }
+}
